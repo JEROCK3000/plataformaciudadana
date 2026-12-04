@@ -14,7 +14,10 @@ import {
   MapPin,
   Clock,
   Activity,
+  Map as MapIcon,
+  Network,
 } from 'lucide-react';
+import { QUIJOS_MAP_VIEWBOX, QUIJOS_PARISH_VECTORS } from '@/lib/maps/quijosVectorMap';
 
 interface TelemetryPayload {
   timestamp: string;
@@ -88,8 +91,27 @@ export default function MayorLiveWall() {
   const [data, setData] = useState<TelemetryPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedParish, setSelectedParish] = useState<string | null>(null);
+  const [mapMode, setMapMode] = useState<'vector' | 'nodes'>('vector');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [clock, setClock] = useState<string>('');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('gad_tv_map_mode');
+      if (saved === 'vector' || saved === 'nodes') setMapMode(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const switchMapMode = (mode: 'vector' | 'nodes') => {
+    setMapMode(mode);
+    try {
+      localStorage.setItem('gad_tv_map_mode', mode);
+    } catch {
+      // ignore
+    }
+  };
 
   const fetchTelemetry = useCallback(async () => {
     try {
@@ -254,7 +276,7 @@ export default function MayorLiveWall() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
         {/* Mapa Interactivo del Cantón Quijos */}
         <div className="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
@@ -264,137 +286,303 @@ export default function MayorLiveWall() {
                 Haz clic en cualquier parroquia para filtrar sus peticiones en el monitor lateral.
               </p>
             </div>
-            {selectedParish && (
-              <button
-                onClick={() => setSelectedParish(null)}
-                className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-400 cursor-pointer"
-              >
-                Ver todo el cantón
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {/* Selector de Modo de Visualización */}
+              <div className="inline-flex p-0.5 rounded-xl bg-slate-950 border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => switchMapMode('vector')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    mapMode === 'vector'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <MapIcon className="w-3.5 h-3.5" />
+                  Mapa Oficial
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMapMode('nodes')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    mapMode === 'nodes'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  Red Nodos
+                </button>
+              </div>
+
+              {selectedParish && (
+                <button
+                  onClick={() => setSelectedParish(null)}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-400 cursor-pointer"
+                >
+                  Ver todo
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* SVG Geoespacial Estilizado de Quijos */}
-          <div className="relative w-full bg-slate-950/80 border border-slate-800/80 rounded-2xl overflow-hidden flex items-center justify-center p-2">
-            <svg viewBox="0 0 680 350" className="w-full h-auto max-h-[380px]">
-              <defs>
-                <radialGradient id="gridGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#020617" stopOpacity="0" />
-                </radialGradient>
-              </defs>
+          {/* Visor Geoespacial Dual: Mapa Vectorial Oficial SVG vs Red de Nodos */}
+          <div className="relative w-full bg-slate-950/90 border border-slate-800/80 rounded-2xl overflow-hidden flex items-center justify-center p-2">
+            {mapMode === 'vector' ? (
+              <svg viewBox={QUIJOS_MAP_VIEWBOX} className="w-full h-auto max-h-[395px]">
+                <defs>
+                  <radialGradient id="vectorGlow" cx="50%" cy="50%" r="60%">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.14" />
+                    <stop offset="100%" stopColor="#020617" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
 
-              <rect width="680" height="350" fill="url(#gridGlow)" />
+                <rect width="1000" height="580" fill="url(#vectorGlow)" />
 
-              {/* Eje vial Troncal Amazónica E45 / E20 esquemático */}
-              <path
-                d="M 60 110 Q 190 135 250 150 T 370 175 Q 440 160 495 140 T 620 125"
-                fill="none"
-                stroke="#334155"
-                strokeWidth="3"
-                strokeDasharray="6 6"
-              />
-              <path
-                d="M 370 175 Q 360 230 350 285"
-                fill="none"
-                stroke="#334155"
-                strokeWidth="2.5"
-                strokeDasharray="5 5"
-              />
-              <path
-                d="M 495 140 Q 535 190 565 245"
-                fill="none"
-                stroke="#334155"
-                strokeWidth="2.5"
-                strokeDasharray="5 5"
-              />
+                {/* Referencias de Cantones Limítrofes */}
+                <text x="48" y="65" fill="#475569" fontSize="13" fontWeight="700" letterSpacing="1.5">
+                  CANTÓN QUITO
+                </text>
+                <text x="420" y="95" fill="#475569" fontSize="13" fontWeight="700" letterSpacing="1.5">
+                  CANTÓN EL CHACO
+                </text>
+                <text x="395" y="562" fill="#475569" fontSize="13" fontWeight="700" letterSpacing="1.5">
+                  CANTÓN ARCHIDONA
+                </text>
+                <text x="820" y="455" fill="#475569" fontSize="13" fontWeight="700" letterSpacing="1.5">
+                  CANTÓN LORETO
+                </text>
 
-              {/* Nodos Parroquiales */}
-              {data.parishStats.map((ps) => {
-                const pos = PARISH_COORDS[ps.parish] || { x: 340, y: 180, label: ps.parish };
-                const isSelected = selectedParish === ps.parish;
-                const hasUrgent = ps.urgent > 0;
-                const radius = Math.min(34, Math.max(16, 14 + ps.total * 2));
-                const nodeColor = hasUrgent
-                  ? '#ef4444'
-                  : ps.pending > 0
-                  ? '#f59e0b'
-                  : '#10b981';
+                {/* Rosa de los Vientos minimalista */}
+                <g transform="translate(915, 70)">
+                  <circle cx="0" cy="0" r="24" fill="none" stroke="#334155" strokeWidth="1.5" />
+                  <path d="M 0 -20 L 5 0 L 0 -5 L -5 0 Z" fill="#10b981" />
+                  <path d="M 0 20 L 5 0 L 0 5 L -5 0 Z" fill="#475569" />
+                  <text x="0" y="-28" textAnchor="middle" fill="#94a3b8" fontSize="12" fontWeight="800">
+                    N
+                  </text>
+                </g>
 
-                return (
-                  <g
-                    key={ps.parish}
-                    onClick={() =>
-                      setSelectedParish(isSelected ? null : ps.parish)
-                    }
-                    className="cursor-pointer"
-                  >
-                    {/* Pulso animado */}
-                    {ps.pending > 0 && (
+                {/* 6 Polígonos Vectoriales Oficiales del Cantón Quijos */}
+                {QUIJOS_PARISH_VECTORS.map((vec) => {
+                  const ps = data.parishStats.find((s) => s.parish === vec.name) || {
+                    parish: vec.name,
+                    total: 0,
+                    resolved: 0,
+                    pending: 0,
+                    urgent: 0,
+                  };
+                  const isSelected = selectedParish === vec.name;
+                  const alertColor =
+                    ps.urgent > 0 ? '#ef4444' : ps.pending > 0 ? '#f59e0b' : '#10b981';
+
+                  return (
+                    <g
+                      key={vec.name}
+                      onClick={() => setSelectedParish(isSelected ? null : vec.name)}
+                      className="cursor-pointer group"
+                    >
+                      <path
+                        d={vec.path}
+                        fill={ps.urgent > 0 ? '#7f1d1d' : ps.pending > 0 ? '#78350f' : '#064e3b'}
+                        fillOpacity={isSelected ? 0.92 : 0.62}
+                        stroke={isSelected ? '#ffffff' : alertColor}
+                        strokeWidth={isSelected ? 3.5 : 2}
+                        strokeLinejoin="round"
+                        className="transition-all duration-200 hover:fill-opacity-90"
+                      />
+                    </g>
+                  );
+                })}
+
+                {/* Pines Pulsantes y Etiquetas por Parroquia */}
+                {QUIJOS_PARISH_VECTORS.map((vec) => {
+                  const ps = data.parishStats.find((s) => s.parish === vec.name) || {
+                    parish: vec.name,
+                    total: 0,
+                    resolved: 0,
+                    pending: 0,
+                    urgent: 0,
+                  };
+                  const isSelected = selectedParish === vec.name;
+                  const pinColor =
+                    ps.urgent > 0 ? '#ef4444' : ps.pending > 0 ? '#f59e0b' : '#10b981';
+
+                  return (
+                    <g
+                      key={`pin-${vec.name}`}
+                      onClick={() => setSelectedParish(isSelected ? null : vec.name)}
+                      className="cursor-pointer"
+                    >
+                      {ps.pending > 0 && (
+                        <circle cx={vec.cx} cy={vec.cy - 6} r="18" fill={pinColor} opacity="0.25">
+                          <animate
+                            attributeName="r"
+                            values="14;28;14"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                          <animate
+                            attributeName="opacity"
+                            values="0.38;0.04;0.38"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                        </circle>
+                      )}
+                      <circle
+                        cx={vec.cx}
+                        cy={vec.cy - 6}
+                        r="14"
+                        fill={pinColor}
+                        stroke="#020617"
+                        strokeWidth="2.5"
+                      />
+                      <text
+                        x={vec.cx}
+                        y={vec.cy - 1}
+                        textAnchor="middle"
+                        fill="#ffffff"
+                        fontSize="13"
+                        fontWeight="900"
+                      >
+                        {ps.total}
+                      </text>
+                      <text
+                        x={vec.cx}
+                        y={vec.cy + 24}
+                        textAnchor="middle"
+                        fill="#f8fafc"
+                        fontSize="13.5"
+                        fontWeight="800"
+                        style={{ textShadow: '0 2px 6px #020617' }}
+                      >
+                        {vec.shortLabel}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            ) : (
+              <svg viewBox="0 0 680 350" className="w-full h-auto max-h-[380px]">
+                <defs>
+                  <radialGradient id="gridGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.16" />
+                    <stop offset="100%" stopColor="#020617" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <rect width="680" height="350" fill="url(#gridGlow)" />
+
+                {/* Eje vial Troncal Amazónica E45 / E20 esquemático */}
+                <path
+                  d="M 60 110 Q 190 135 250 150 T 370 175 Q 440 160 495 140 T 620 125"
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="3"
+                  strokeDasharray="6 6"
+                />
+                <path
+                  d="M 370 175 Q 360 230 350 285"
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 5"
+                />
+                <path
+                  d="M 495 140 Q 535 190 565 245"
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 5"
+                />
+
+                {/* Nodos Parroquiales */}
+                {data.parishStats.map((ps) => {
+                  const pos = PARISH_COORDS[ps.parish] || { x: 340, y: 180, label: ps.parish };
+                  const isSelected = selectedParish === ps.parish;
+                  const hasUrgent = ps.urgent > 0;
+                  const radius = Math.min(34, Math.max(16, 14 + ps.total * 2));
+                  const nodeColor = hasUrgent
+                    ? '#ef4444'
+                    : ps.pending > 0
+                    ? '#f59e0b'
+                    : '#10b981';
+
+                  return (
+                    <g
+                      key={ps.parish}
+                      onClick={() =>
+                        setSelectedParish(isSelected ? null : ps.parish)
+                      }
+                      className="cursor-pointer"
+                    >
+                      {ps.pending > 0 && (
+                        <circle
+                          cx={pos.x}
+                          cy={pos.y}
+                          r={radius + 10}
+                          fill={nodeColor}
+                          opacity="0.18"
+                        >
+                          <animate
+                            attributeName="r"
+                            values={`${radius};${radius + 18};${radius}`}
+                            dur="2.6s"
+                            repeatCount="indefinite"
+                          />
+                          <animate
+                            attributeName="opacity"
+                            values="0.28;0.04;0.28"
+                            dur="2.6s"
+                            repeatCount="indefinite"
+                          />
+                        </circle>
+                      )}
+
                       <circle
                         cx={pos.x}
                         cy={pos.y}
-                        r={radius + 10}
+                        r={radius}
                         fill={nodeColor}
-                        opacity="0.18"
+                        fillOpacity={isSelected ? '0.95' : '0.78'}
+                        stroke={isSelected ? '#ffffff' : '#0f172a'}
+                        strokeWidth={isSelected ? '3' : '2'}
+                      />
+                      <text
+                        x={pos.x}
+                        y={pos.y + 5}
+                        textAnchor="middle"
+                        fill="#ffffff"
+                        fontSize="13"
+                        fontWeight="800"
                       >
-                        <animate
-                          attributeName="r"
-                          values={`${radius};${radius + 18};${radius}`}
-                          dur="2.6s"
-                          repeatCount="indefinite"
-                        />
-                        <animate
-                          attributeName="opacity"
-                          values="0.28;0.04;0.28"
-                          dur="2.6s"
-                          repeatCount="indefinite"
-                        />
-                      </circle>
-                    )}
-
-                    <circle
-                      cx={pos.x}
-                      cy={pos.y}
-                      r={radius}
-                      fill={nodeColor}
-                      fillOpacity={isSelected ? '0.95' : '0.78'}
-                      stroke={isSelected ? '#ffffff' : '#0f172a'}
-                      strokeWidth={isSelected ? '3' : '2'}
-                    />
-                    <text
-                      x={pos.x}
-                      y={pos.y + 5}
-                      textAnchor="middle"
-                      fill="#ffffff"
-                      fontSize="13"
-                      fontWeight="800"
-                    >
-                      {ps.total}
-                    </text>
-                    <text
-                      x={pos.x}
-                      y={pos.y + radius + 16}
-                      textAnchor="middle"
-                      fill="#e2e8f0"
-                      fontSize="11.5"
-                      fontWeight="700"
-                    >
-                      {pos.label}
-                    </text>
-                    <text
-                      x={pos.x}
-                      y={pos.y + radius + 29}
-                      textAnchor="middle"
-                      fill="#94a3b8"
-                      fontSize="9.5"
-                    >
-                      {ps.pending} pend • {ps.resolved} sol
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+                        {ps.total}
+                      </text>
+                      <text
+                        x={pos.x}
+                        y={pos.y + radius + 16}
+                        textAnchor="middle"
+                        fill="#e2e8f0"
+                        fontSize="11.5"
+                        fontWeight="700"
+                      >
+                        {pos.label}
+                      </text>
+                      <text
+                        x={pos.x}
+                        y={pos.y + radius + 29}
+                        textAnchor="middle"
+                        fill="#94a3b8"
+                        fontSize="9.5"
+                      >
+                        {ps.pending} pend • {ps.resolved} sol
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
           </div>
 
           {/* Tarjetas rápidas parroquiales */}
