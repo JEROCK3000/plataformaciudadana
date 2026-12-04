@@ -55,6 +55,13 @@ model Tenant {
   directions        MunicipalDirection[]
   procedureCatalogs MunicipalProcedureCatalog[]
   procedures        CitizenProcedure[]
+  workOrders        WorkOrder[]
+  inventoryItems    InventoryItem[]
+  inventoryMovements InventoryMovement[]
+  fleetVehicles     FleetVehicle[]
+  fuelDispatches    FuelDispatch[]
+  fleetMaintenances FleetMaintenance[]
+  mobilizationOrders MobilizationOrder[]
 }
 
 // Usuarios Administradores y Funcionarios de la Plataforma
@@ -79,6 +86,11 @@ model User {
   routingLogsAssigned       ReportRoutingLog[]   @relation("RoutingAssignedTo")
   assignedProcedures        CitizenProcedure[]   @relation("ProcedureAssignee")
   procedureHistoryPerformed ProcedureHistory[]   @relation("ProcedureHistoryActor")
+  supervisedWorkOrders      WorkOrder[]          @relation("WorkOrderSupervisor")
+  inventoryMovements        InventoryMovement[]  @relation("InventoryMovementActor")
+  authorizedFuelDispatches  FuelDispatch[]       @relation("FuelDispatchActor")
+  fleetMaintenances         FleetMaintenance[]   @relation("FleetMaintenanceActor")
+  mobilizationOrders        MobilizationOrder[]  @relation("MobilizationOrderActor")
 
   @@index([tenantId])
   @@index([directionId])
@@ -144,6 +156,7 @@ model Report {
   comments         Comment[]
   votesList        ReportVote[]
   routingLogs      ReportRoutingLog[]
+  workOrders       WorkOrder[]
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -527,6 +540,8 @@ model MunicipalDirection {
   routingLogsTo     ReportRoutingLog[]          @relation("RoutingToDirection")
   procedureCatalogs MunicipalProcedureCatalog[]
   procedures        CitizenProcedure[]
+  workOrders        WorkOrder[]
+  fleetVehicles     FleetVehicle[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -648,4 +663,285 @@ model ProcedureHistory {
   createdAt     DateTime         @default(now())
 
   @@index([procedureId, createdAt])
+}
+
+// ============================================================
+// FASE 2 v2.0 ENTERPRISE: G-ERP OPERATIVO (OT, BODEGAS/KARDEX, FLOTA Y COMBUSTIBLES)
+// ============================================================
+
+enum WorkOrderStatus {
+  PENDIENTE
+  EN_EJECUCION
+  PAUSADA
+  COMPLETADA
+  CANCELADA
+}
+
+enum InventoryCategory {
+  REPUESTOS
+  INSUMOS_OFICINA
+  EPP
+  HERRAMIENTAS
+  MATERIAL_OBRA
+  AGUA_SANEAMIENTO
+  OTRO
+}
+
+enum InventoryMovementType {
+  INGRESO
+  EGRESO_OT
+  EGRESO_INTERNO
+  AJUSTE
+}
+
+enum FleetType {
+  VEHICULO_LIVIANO
+  VOLQUETA
+  RETROEXCAVADORA
+  MOTONIVELADORA
+  RODILLO
+  RECOLECTOR_BASURA
+  TANQUERO
+  MOTOCICLETA
+  OTRO
+}
+
+enum FleetStatus {
+  OPERATIVO
+  EN_MANTENIMIENTO
+  FUERA_SERVICIO
+  EN_MISION
+}
+
+enum FuelType {
+  DIESEL
+  EXTRA
+  ECO_PAIS
+  SUPER
+}
+
+model WorkOrder {
+  id            String              @id @default(uuid())
+  tenantId      String
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  orderCode     String              @unique // Ej: OT-QUI-2026-0001
+  title         String
+  description   String              @db.Text
+  parish        String
+  location      String?
+  status        WorkOrderStatus     @default(PENDIENTE)
+  priority      Urgency             @default(MEDIUM)
+
+  reportId      String?
+  report        Report?             @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  directionId   String?
+  direction     MunicipalDirection? @relation(fields: [directionId], references: [id], onDelete: SetNull)
+
+  supervisorId  String?
+  supervisor    User?               @relation("WorkOrderSupervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+
+  crewName      String?
+  scheduledDate DateTime?
+  completedAt   DateTime?
+  estimatedCost Float               @default(0)
+  actualCost    Float               @default(0)
+  notes         String?             @db.Text
+
+  inventoryMovements InventoryMovement[]
+  fuelDispatches     FuelDispatch[]
+  mobilizationOrders MobilizationOrder[]
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, directionId])
+  @@index([tenantId, reportId])
+}
+
+model InventoryItem {
+  id            String            @id @default(uuid())
+  tenantId      String
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  sku           String            // Ej: REP-CAT-001, EPP-CAS-01, AGU-PVC-110
+  name          String
+  category      InventoryCategory @default(MATERIAL_OBRA)
+  warehouseName String            @default("Bodega Central Baeza")
+  unit          String            @default("Unidad")
+  currentStock  Float             @default(0)
+  minStock      Float             @default(5)
+  unitCost      Float             @default(0)
+  locationBin   String?
+  isActive      Boolean           @default(true)
+
+  movements     InventoryMovement[]
+
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, category])
+  @@index([tenantId, warehouseName])
+}
+
+model InventoryMovement {
+  id            String                @id @default(uuid())
+  tenantId      String
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  itemId        String
+  item          InventoryItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  type          InventoryMovementType
+  quantity      Float
+  unitCost      Float                 @default(0)
+  totalCost     Float                 @default(0)
+  balanceAfter  Float
+
+  workOrderId   String?
+  workOrder     WorkOrder?            @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+
+  vehicleId     String?
+  vehicle       FleetVehicle?         @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  recipientName String?
+  documentRef   String?               // Factura, Acta de Entrega o Requisición
+  note          String?               @db.Text
+
+  performedById String?
+  performedBy   User?                 @relation("InventoryMovementActor", fields: [performedById], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime              @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([itemId, createdAt])
+  @@index([workOrderId])
+  @@index([vehicleId])
+}
+
+model FleetVehicle {
+  id                 String              @id @default(uuid())
+  tenantId           String
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  code               String              // Ej: MAQ-001, VEH-004
+  plate              String?             // Placa vehicular (ej: NMA-0124)
+  name               String              // Ej: Retroexcavadora Caterpillar 416F2
+  brand              String
+  model              String
+  year               Int?
+  type               FleetType           @default(VEHICULO_LIVIANO)
+  status             FleetStatus         @default(OPERATIVO)
+  fuelType           FuelType            @default(DIESEL)
+  meterUnit          String              @default("KM") // KM o HORAS
+  currentMeter       Float               @default(0)
+  nextServiceMeter   Float?
+  expectedEfficiency Float?              // km/gal (livianos) o gal/hora (maquinaria)
+  assignedDriver     String?
+  isActive           Boolean             @default(true)
+
+  directionId        String?
+  direction          MunicipalDirection? @relation(fields: [directionId], references: [id], onDelete: SetNull)
+
+  fuelDispatches     FuelDispatch[]
+  maintenances       FleetMaintenance[]
+  mobilizationOrders MobilizationOrder[]
+  sparePartMovements InventoryMovement[]
+
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, type])
+  @@index([tenantId, status])
+}
+
+model FuelDispatch {
+  id                   String       @id @default(uuid())
+  tenantId             String
+  tenant               Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  voucherCode          String       @unique // Ej: CMB-QUI-2026-0001
+  vehicleId            String
+  vehicle              FleetVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  workOrderId          String?
+  workOrder            WorkOrder?   @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+
+  fuelType             FuelType
+  gallons              Float
+  unitPrice            Float
+  totalCost            Float
+  meterReading         Float
+  previousMeter        Float?
+  calculatedEfficiency Float?
+  isAnomaly            Boolean      @default(false)
+  anomalyReason        String?
+  driverName           String
+  stationName          String?      @default("Estación de Servicio Convenio GAD")
+
+  authorizedById       String?
+  authorizedBy         User?        @relation("FuelDispatchActor", fields: [authorizedById], references: [id], onDelete: SetNull)
+
+  dispatchedAt         DateTime     @default(now())
+
+  @@index([tenantId, dispatchedAt])
+  @@index([vehicleId, dispatchedAt])
+  @@index([isAnomaly])
+}
+
+model FleetMaintenance {
+  id              String       @id @default(uuid())
+  tenantId        String
+  tenant          Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  vehicleId       String
+  vehicle         FleetVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  maintenanceType String       @default("PREVENTIVO") // PREVENTIVO | CORRECTIVO
+  description     String       @db.Text
+  meterAtService  Float
+  cost            Float        @default(0)
+  provider        String?
+  nextDueMeter    Float?
+
+  performedById   String?
+  performedBy     User?        @relation("FleetMaintenanceActor", fields: [performedById], references: [id], onDelete: SetNull)
+  performedAt     DateTime     @default(now())
+
+  @@index([tenantId, performedAt])
+  @@index([vehicleId])
+}
+
+model MobilizationOrder {
+  id             String       @id @default(uuid())
+  tenantId       String
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  orderCode      String       @unique // Ej: MOV-QUI-2026-0001
+  vehicleId      String
+  vehicle        FleetVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  workOrderId    String?
+  workOrder      WorkOrder?   @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+
+  driverName     String
+  destination    String
+  purpose        String       @db.Text
+  departureAt    DateTime
+  returnAt       DateTime?
+  startMeter     Float?
+  endMeter       Float?
+  status         String       @default("AUTORIZADA") // AUTORIZADA | EN_RUTA | FINALIZADA | ANULADA
+
+  authorizedById String?
+  authorizedBy   User?        @relation("MobilizationOrderActor", fields: [authorizedById], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime     @default(now())
+
+  @@index([tenantId, departureAt])
+  @@index([vehicleId])
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { prisma } from '@/lib/db/prisma';
-import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, Calculator, Calendar, ClipboardList, Tv, Gauge } from 'lucide-react';
+import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, Calculator, Calendar, ClipboardList, Tv, Gauge, Wrench, Package, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { logoutAction } from '@/lib/actions/auth';
 import { requireTenantAdmin } from '@/lib/auth/session';
@@ -264,6 +264,28 @@ export default async function AdminDashboard() {
               >
                 <Gauge size={14} /> Eficiencia
               </Link>
+              {tenant?.enableErp && (
+                <>
+                  <Link 
+                    href="/admin/ordenes-trabajo" 
+                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Wrench size={14} /> Órdenes OT
+                  </Link>
+                  <Link 
+                    href="/admin/bodega" 
+                    className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Package size={14} /> Bodegas
+                  </Link>
+                  <Link 
+                    href="/admin/flota" 
+                    className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Truck size={14} /> Flota y Combustible
+                  </Link>
+                </>
+              )}
               <Link 
                 href="/admin/despacho-tv" 
                 className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"

@@ -20,7 +20,18 @@ Evolución hacia **Ecosistema GovTech Enterprise** para el **GAD Municipal del C
   - `/admin/eficiencia` — Dashboard Ejecutivo de Eficiencia por Dirección y por Funcionario (tasa de resolución, cumplimiento SLA, tiempo promedio, satisfacción ciudadana y exportación `.xlsx`/PDF).
   - `/admin/despacho-tv` — Pantalla en Vivo 4K para el Despacho del Alcalde (Sala de Situación) con mapa interactivo de las 6 parroquias de Quijos, ticker en tiempo real, semáforo SLA y auto-refresco.
 - **Documentación:**
-  - Creación de [arquitectura-v2-gad-enterprise.md](./arquitectura-v2-gad-enterprise.md) y actualización de [database.md](./database.md).
+  - Creación de [arquitectura-v2-gad-enterprise.md](./arquitectura-v2-gad-enterprise.md), [fase1-direcciones-tramites-eficiencia-tv.md](./fase1-direcciones-tramites-eficiencia-tv.md) y actualización de [database.md](./database.md).
+
+### Fase 2: G-ERP Operativo (Órdenes de Trabajo, Bodegas/Kardex, Flota/Maquinaria y Combustibles)
+- **Modelo de Datos (MySQL/MariaDB + Prisma):**
+  - Entidades `WorkOrder`, `InventoryItem`, `InventoryMovement`, `FleetVehicle`, `FuelDispatch`, `FleetMaintenance`, `MobilizationOrder`.
+- **Módulos Nuevos:**
+  - `/admin/ordenes-trabajo` — Órdenes de Trabajo (OT) vinculadas a reportes ciudadanos y cuadrillas con acumulación de costo real.
+  - `/admin/bodega` — Bodegas Multi-Almacén (repuestos, insumos de oficina, EPP, herramientas, material de obra, USAPA) con Kardex auditable y egresos atados a OT/vehículo.
+  - `/admin/flota` — Parque automotor y maquinaria pesada, vales de combustible con detección automática de anomalías de rendimiento y Órdenes de Movilización CGE.
+  - `GET /api/reports/export/erp-excel` — Exportación oficial `.xlsx` de 3 hojas (Bodega, Flota, Combustibles).
+- **Documentación:**
+  - Creación de [fase2-erp-bodegas-flota-combustible.md](./fase2-erp-bodegas-flota-combustible.md).
 
 ---
 
