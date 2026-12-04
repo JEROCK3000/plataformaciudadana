@@ -6,6 +6,7 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import CommentsSection from '@/components/ui/CommentsSection';
 import SupportButton from '@/components/ui/SupportButton';
+import CitizenRatingCard from '@/components/portal/CitizenRatingCard';
 import { DEPARTMENT_LABELS } from '@/lib/reports/excel';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,13 @@ export default async function SingleReportPage({ params }: { params: Promise<{ i
     where: { id },
     include: {
       tenant: true,
+      direction: { select: { name: true, shortName: true, color: true } },
+      assignedTo: { select: { name: true, jobTitle: true } },
+      routingLogs: {
+        where: { isPublic: true },
+        include: { toDirection: { select: { shortName: true } } },
+        orderBy: { createdAt: 'desc' },
+      },
       comments: {
         where: { status: 'APPROVED' },
         orderBy: { createdAt: 'desc' }
@@ -94,7 +102,7 @@ export default async function SingleReportPage({ params }: { params: Promise<{ i
                 {categoryLabels[report.category] || report.category}
               </span>
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 flex items-center gap-1">
-                <Building2 size={12} /> {DEPARTMENT_LABELS[report.department] || report.department}
+                <Building2 size={12} /> {report.direction?.name || DEPARTMENT_LABELS[report.department] || report.department}
               </span>
               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                 report.status === 'RESOLVED'    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300' :
@@ -238,6 +246,56 @@ export default async function SingleReportPage({ params }: { params: Promise<{ i
               <ReactMarkdown>{report.aiAnalysis}</ReactMarkdown>
             </div>
           </div>
+        )}
+
+        {/* Bitácora Pública de Seguimiento Institucional GAD */}
+        {(report.direction || report.routingLogs.length > 0) && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <Building2 size={18} className="text-emerald-600 dark:text-emerald-400" />
+                Trazabilidad Institucional del GAD
+              </h3>
+              {report.assignedTo && (
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  Responsable: <strong className="text-gray-800 dark:text-gray-200">{report.assignedTo.name}</strong>
+                </span>
+              )}
+            </div>
+            {report.routingLogs.length > 0 ? (
+              <div className="space-y-2.5">
+                {report.routingLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="p-3 rounded-xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                        {log.action} → {log.toDirection?.shortName || report.direction?.shortName || 'GAD'}
+                      </span>
+                      <span className="text-gray-400">
+                        {new Date(log.createdAt).toLocaleString('es-EC')}
+                      </span>
+                    </div>
+                    {log.note && <p className="text-gray-600 dark:text-gray-300 mt-1">{log.note}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Asignado a <strong>{report.direction?.name}</strong> para atención técnica conforme al SLA municipal.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Encuesta de Satisfacción Ciudadana (cuando el caso fue resuelto) */}
+        {report.status === 'RESOLVED' && (
+          <CitizenRatingCard
+            reportId={report.id}
+            initialRating={report.citizenRating}
+            initialFeedback={report.citizenFeedback}
+          />
         )}
 
         {/* Sección de Comentarios Moderados */}

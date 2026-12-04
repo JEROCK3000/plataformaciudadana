@@ -26,11 +26,13 @@ import {
   ExternalLink,
   Flame,
   CheckCircle,
-  HelpCircle
+  HelpCircle,
+  CreditCard
 } from 'lucide-react';
 import ReportForm from '@/components/forms/ReportForm';
 import TicketTracker from '@/components/ui/TicketTracker';
 import SupportButton from '@/components/ui/SupportButton';
+import ProcedureTrackerCard from '@/components/portal/ProcedureTrackerCard';
 
 interface ReportItem {
   id: string;
@@ -72,6 +74,8 @@ interface CitizenPortalProps {
     logoUrl: string | null;
     citizenTermSingularM: string | null;
     citizenTermSingularF: string | null;
+    enablePayments?: boolean;
+    enableProcedures?: boolean;
   };
   reports: ReportItem[];
   initialParish?: string;
@@ -326,8 +330,18 @@ export default function CitizenPortalView({
               }`}
             >
               <Ticket size={16} />
-              <span>Consultar mi Ticket</span>
+              <span>Tickets y Trámites</span>
             </button>
+
+            {tenant.enablePayments && (
+              <Link
+                href={`/${tenant.slug}/pagos`}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm"
+              >
+                <CreditCard size={16} />
+                <span>Pagos en Línea</span>
+              </Link>
+            )}
 
             <button
               onClick={() => setActiveTab('map')}
@@ -615,6 +629,10 @@ export default function CitizenPortalView({
             </div>
 
             <TicketTracker tenantSlug={tenant.slug} cantonName={tenant.canton} />
+
+            {tenant.enableProcedures !== false && (
+              <ProcedureTrackerCard tenantSlug={tenant.slug} />
+            )}
           </div>
         )}
 

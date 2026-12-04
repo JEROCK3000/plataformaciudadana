@@ -60,3 +60,14 @@ Cada generación de informe se registra automáticamente en `/storage/logs/[mes-
 ```txt
 [YYYY-MM-DD HH:mm:ss] [INFO] [tenant:quijos] [user:uuid] Reporte XLSX generado correctamente: Reporte-quijos-2026-09-07.xlsx (5 filas)
 ```
+
+
+---
+
+## 5. Nuevos Reportes Enterprise v2.0 (Fases 1–4)
+
+- **Eficiencia Institucional (`.xlsx` — ExcelJS):** `GET /api/reports/export/eficiencia-excel` (2 hojas: Eficiencia por Dirección y Desempeño por Funcionario).
+- **G-ERP Bodega, Flota y Combustibles (`.xlsx` — ExcelJS):** `GET /api/reports/export/erp-excel` (3 hojas: Existencias, Flota/Maquinaria, Vales de Combustible con alertas de anomalía).
+- **Cierre de Caja y Tesorería (`.xlsx` — ExcelJS):** `GET /api/reports/export/tesoreria-excel`.
+- **Comprobante Electrónico de Pago con QR (`.pdf` — jsPDF + QRCode):** `GET /api/payments/receipt-pdf/[code]`.
+- **Informe Consolidado de Rendición de Cuentas CPCCS/COOTAD (`.pdf` — jsPDF + autotable):** `GET /api/reports/export/rendicion-cuentas-pdf`.

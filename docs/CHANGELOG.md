@@ -4,7 +4,7 @@ Registro formal y cronológico de hitos, versiones y evolución arquitectónica 
 
 ---
 
-## [v2.0.0-gad-enterprise] — En desarrollo (Diciembre 2026)
+## [v2.0.0-gad-enterprise] — Liberada (Diciembre 2026 • Tag Git `v2.0.0-gad-enterprise`)
 
 Evolución hacia **Ecosistema GovTech Enterprise** para el **GAD Municipal del Cantón Quijos** (y escalable multitenant a cualquier GAD de Ecuador), conservando íntegros los módulos de campaña bajo banderas modulares por tenant.
 
@@ -44,6 +44,12 @@ Evolución hacia **Ecosistema GovTech Enterprise** para el **GAD Municipal del C
   - `GET /api/reports/export/tesoreria-excel` — Cierre de caja oficial en Excel `.xlsx`.
 - **Documentación:**
   - Creación de [fase3-tesoreria-pagos-linea.md](./fase3-tesoreria-pagos-linea.md).
+
+### Fase 4: Integración Ciudadana Total, Satisfacción 1–5 y Rendición de Cuentas CPCCS/COOTAD
+- Acceso directo a **Pagos en Línea** y **Consulta de Trámites (`TRM-...`)** integrado en el Portal Ciudadano (`/[slug]`).
+- Bitácora pública de Dirección GAD y **Encuesta de Satisfacción Ciudadana (1–5 estrellas)** en `/report/[id]` conectada al Dashboard de Eficiencia.
+- **Informe Consolidado de Rendición de Cuentas (CPCCS / COOTAD Art. 266)** en PDF (`GET /api/reports/export/rendicion-cuentas-pdf`).
+- Documentación final en [fase4-cierre-enterprise-cpccs.md](./fase4-cierre-enterprise-cpccs.md) y actualización de [reports.md](./reports.md).
 
 ---
 

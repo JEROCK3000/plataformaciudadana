@@ -63,13 +63,22 @@ export default function EfficiencyDashboard({
           </p>
         </div>
 
-        <a
-          href="/api/reports/export/eficiencia-excel"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors"
-        >
-          <Download className="w-4 h-4" />
-          Exportar Informe (.xlsx)
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/reports/export/rendicion-cuentas-pdf"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-sm font-semibold shadow-sm transition-colors"
+          >
+            <FileText className="w-4 h-4 text-amber-400" />
+            Rendición Cuentas CPCCS (PDF)
+          </a>
+          <a
+            href="/api/reports/export/eficiencia-excel"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            Exportar Informe (.xlsx)
+          </a>
+        </div>
       </div>
 
       {/* KPIs */}

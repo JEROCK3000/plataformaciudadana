@@ -77,6 +77,8 @@ export default async function TenantPublicPortal({
         logoUrl: tenant.logoUrl,
         citizenTermSingularM: tenant.citizenTermSingularM,
         citizenTermSingularF: tenant.citizenTermSingularF,
+        enablePayments: !!tenant.enablePayments,
+        enableProcedures: !!tenant.enableProcedures,
       }}
       reports={reports}
       initialParish={initialParish}
