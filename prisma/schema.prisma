@@ -34,32 +34,54 @@ model Tenant {
   citizenTermSingularF  String    @default("Ciudadana")
   citizenTermPlural     String    @default("Ciudadanos")
 
+  // Banderas Modulares SaaS v2.0 Enterprise (GAD Institucional)
+  enableDirections      Boolean   @default(true)
+  enableProcedures      Boolean   @default(true)
+  enableTvWall          Boolean   @default(true)
+  enableErp             Boolean   @default(false)
+  enablePayments        Boolean   @default(false)
+
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  users          User[]
-  reports        Report[]
-  recintos       ElectoralRecinto[]
-  juntas         ElectoralJunta[]
-  actas          ElectoralActa[]
-  scenarios      CampaignScenario[]
-  activities     CampaignActivity[]
-  voters         VoterRoll[]
+  users             User[]
+  reports           Report[]
+  recintos          ElectoralRecinto[]
+  juntas            ElectoralJunta[]
+  actas             ElectoralActa[]
+  scenarios         CampaignScenario[]
+  activities        CampaignActivity[]
+  voters            VoterRoll[]
+  directions        MunicipalDirection[]
+  procedureCatalogs MunicipalProcedureCatalog[]
+  procedures        CitizenProcedure[]
 }
 
-// Usuarios Administradores de la Plataforma
+// Usuarios Administradores y Funcionarios de la Plataforma
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  name      String
-  role      Role     @default(MODERATOR)
-  tenantId  String?
-  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String              @id @default(uuid())
+  email       String              @unique
+  password    String
+  name        String
+  jobTitle    String?             // Cargo institucional (ej. Director de Obras Públicas)
+  role        Role                @default(MODERATOR)
+  isActive    Boolean             @default(true)
+  tenantId    String?
+  tenant      Tenant?             @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  directionId String?
+  direction   MunicipalDirection? @relation("DirectionStaff", fields: [directionId], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  directedAreas             MunicipalDirection[] @relation("DirectionHead")
+  assignedReports           Report[]             @relation("ReportAssignee")
+  routingLogsPerformed      ReportRoutingLog[]   @relation("RoutingPerformedBy")
+  routingLogsAssigned       ReportRoutingLog[]   @relation("RoutingAssignedTo")
+  assignedProcedures        CitizenProcedure[]   @relation("ProcedureAssignee")
+  procedureHistoryPerformed ProcedureHistory[]   @relation("ProcedureHistoryActor")
 
   @@index([tenantId])
+  @@index([directionId])
 }
 
 // Reportes Ciudadanos
@@ -108,9 +130,20 @@ model Report {
   duplicateCount   Int              @default(0)
   supportCount     Int              @default(1)
 
+  // Enrutamiento Institucional GAD, Asignación y SLA (v2.0 Enterprise)
+  directionId      String?
+  direction        MunicipalDirection? @relation(fields: [directionId], references: [id], onDelete: SetNull)
+  assignedToId     String?
+  assignedTo       User?               @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  slaDueAt         DateTime?
+  firstResponseAt  DateTime?
+  citizenRating    Int?                // Calificación ciudadana 1-5 al cierre
+  citizenFeedback  String?             @db.Text
+
   // Relaciones
   comments         Comment[]
   votesList        ReportVote[]
+  routingLogs      ReportRoutingLog[]
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -119,6 +152,9 @@ model Report {
   @@index([tenantId, status])
   @@index([tenantId, moderationStatus])
   @@index([tenantId, department])
+  @@index([tenantId, directionId])
+  @@index([tenantId, assignedToId])
+  @@index([tenantId, slaDueAt])
   @@index([parentReportId])
 }
 
@@ -153,7 +189,15 @@ enum CommentStatus {
 
 enum Role {
   SUPERADMIN
+  ALCALDE
   ADMIN
+  DIRECTOR_AREA
+  FUNCIONARIO
+  VENTANILLA
+  TESORERO
+  BODEGUERO
+  JEFE_FLOTA
+  AUDITOR
   MODERATOR
 }
 
@@ -446,3 +490,162 @@ model VoterRoll {
   @@index([tenantId, recintoId])
 }
 
+
+// ============================================================
+// FASE 1 v2.0 ENTERPRISE: DIRECCIONES GAD, ENRUTAMIENTO SLA Y VENTANILLA DE TRÁMITES
+// ============================================================
+
+enum ProcedureStatus {
+  INGRESADO
+  EN_REVISION
+  SUBSANACION
+  EN_PROCESO
+  LISTO_ENTREGA
+  FINALIZADO
+  RECHAZADO
+}
+
+model MunicipalDirection {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  code        String   // Ej: OBRAS_PUBLICAS, USAPA, RTV_TRANSITO, FINANCIERA
+  name        String   // Ej: Dirección de Obras Públicas e Infraestructura
+  shortName   String   // Ej: Obras Públicas
+  description String?  @db.Text
+  color       String   @default("#059669")
+  slaHours    Int      @default(72)
+  isActive    Boolean  @default(true)
+
+  directorId  String?
+  director    User?    @relation("DirectionHead", fields: [directorId], references: [id], onDelete: SetNull)
+
+  staff             User[]                      @relation("DirectionStaff")
+  reports           Report[]
+  routingLogsFrom   ReportRoutingLog[]          @relation("RoutingFromDirection")
+  routingLogsTo     ReportRoutingLog[]          @relation("RoutingToDirection")
+  procedureCatalogs MunicipalProcedureCatalog[]
+  procedures        CitizenProcedure[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+}
+
+model ReportRoutingLog {
+  id              String              @id @default(uuid())
+  tenantId        String
+  reportId        String
+  report          Report              @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  fromDirectionId String?
+  fromDirection   MunicipalDirection? @relation("RoutingFromDirection", fields: [fromDirectionId], references: [id], onDelete: SetNull)
+  toDirectionId   String?
+  toDirection     MunicipalDirection? @relation("RoutingToDirection", fields: [toDirectionId], references: [id], onDelete: SetNull)
+
+  assignedToId    String?
+  assignedTo      User?               @relation("RoutingAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  performedById   String?
+  performedBy     User?               @relation("RoutingPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+
+  action          String              // DERIVADO, REASIGNADO, EN_PROCESO, RESUELTO, RECHAZADO, COMENTARIO_TECNICO
+  previousStatus  ReportStatus?
+  newStatus       ReportStatus?
+  note            String?             @db.Text
+  isPublic        Boolean             @default(true)
+
+  createdAt       DateTime            @default(now())
+
+  @@index([tenantId, reportId])
+  @@index([reportId, createdAt])
+}
+
+model MunicipalProcedureCatalog {
+  id                String              @id @default(uuid())
+  tenantId          String
+  tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  code              String              // Ej: NO_ADEUDAR, USAPA_ACOMETIDA, RTV_TURNO
+  name              String              // Ej: Certificado de No Adeudar al GAD
+  description       String              @db.Text
+  directionId       String?
+  direction         MunicipalDirection? @relation(fields: [directionId], references: [id], onDelete: SetNull)
+
+  requirements      Json                // Array de requisitos ["Copia de cédula", ...]
+  feeAmount         Float               @default(0)
+  estimatedDays     Int                 @default(3)
+  isOnlineAvailable Boolean             @default(true)
+  isActive          Boolean             @default(true)
+
+  procedures        CitizenProcedure[]
+
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+  @@index([directionId])
+}
+
+model CitizenProcedure {
+  id              String                     @id @default(uuid())
+  tenantId        String
+  tenant          Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  procedureCode   String                     @unique // Ej: TRM-QUI-2026-0001
+  catalogId       String?
+  catalog         MunicipalProcedureCatalog? @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+
+  directionId     String?
+  direction       MunicipalDirection?        @relation(fields: [directionId], references: [id], onDelete: SetNull)
+
+  assignedToId    String?
+  assignedTo      User?                      @relation("ProcedureAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  title           String
+  description     String?                    @db.Text
+  citizenName     String
+  citizenCedula   String
+  citizenEmail    String?
+  citizenPhone    String?
+  parish          String                     @default("Baeza")
+
+  status          ProcedureStatus            @default(INGRESADO)
+  priority        Urgency                    @default(MEDIUM)
+  slaDueAt        DateTime?
+  completedAt     DateTime?
+  resolutionNotes String?                    @db.Text
+  attachments     Json?
+  citizenRating   Int?
+
+  history         ProcedureHistory[]
+
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, directionId])
+  @@index([tenantId, assignedToId])
+  @@index([tenantId, citizenCedula])
+  @@index([tenantId, createdAt])
+}
+
+model ProcedureHistory {
+  id            String           @id @default(uuid())
+  procedureId   String
+  procedure     CitizenProcedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  status        ProcedureStatus
+  note          String?          @db.Text
+  performedById String?
+  performedBy   User?            @relation("ProcedureHistoryActor", fields: [performedById], references: [id], onDelete: SetNull)
+  isPublic      Boolean          @default(true)
+
+  createdAt     DateTime         @default(now())
+
+  @@index([procedureId, createdAt])
+}

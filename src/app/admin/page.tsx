@@ -1,6 +1,6 @@
 import React from 'react';
 import { prisma } from '@/lib/db/prisma';
-import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, QrCode, Calculator, Calendar } from 'lucide-react';
+import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, Calculator, Calendar, ClipboardList, Tv, Gauge } from 'lucide-react';
 import Link from 'next/link';
 import { logoutAction } from '@/lib/actions/auth';
 import { requireTenantAdmin } from '@/lib/auth/session';
@@ -55,12 +55,53 @@ export default async function AdminDashboard() {
 
               <span className="w-px h-4 bg-gray-800" />
 
-              {/* CÁPSULA TÁCTICA ELECTORAL DE 1 SOLA LÍNEA (MODO CAMPAÑA) */}
-              {tenant?.campaignMode && (
+              {/* CÁPSULA TÁCTICA ELECTORAL (MODO CAMPAÑA) O CÁPSULA GAD ENTERPRISE (MODO INSTITUCIONAL) */}
+              {tenant?.campaignMode ? (
                 <AdminHeaderTacticalMenu 
                   candidateName={tenant.candidateName} 
                   campaignListNumber={tenant.campaignListNumber} 
                 />
+              ) : (
+                <div className="flex items-center p-0.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40">
+                  {tenant?.enableDirections !== false && (
+                    <Link
+                      href="/admin/direcciones"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-emerald-300 hover:text-white hover:bg-emerald-500/20 rounded-lg transition-all"
+                      title="Direcciones Departamentales del GAD"
+                    >
+                      <Building2 size={14} />
+                      <span className="hidden md:inline">Direcciones</span>
+                    </Link>
+                  )}
+                  {tenant?.enableProcedures !== false && (
+                    <Link
+                      href="/admin/tramites"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-sky-300 hover:text-white hover:bg-sky-500/20 rounded-lg transition-all"
+                      title="Ventanilla Única de Trámites Municipales"
+                    >
+                      <ClipboardList size={14} />
+                      <span className="hidden md:inline">Trámites</span>
+                    </Link>
+                  )}
+                  <Link
+                    href="/admin/eficiencia"
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-amber-300 hover:text-white hover:bg-amber-500/20 rounded-lg transition-all"
+                    title="Dashboard de Eficiencia por Dirección y Funcionario"
+                  >
+                    <Gauge size={14} />
+                    <span className="hidden lg:inline">Eficiencia</span>
+                  </Link>
+                  {tenant?.enableTvWall !== false && (
+                    <Link
+                      href="/admin/despacho-tv"
+                      className="flex items-center gap-1 px-2.5 py-1 text-xs font-black text-red-300 hover:text-white hover:bg-red-500/20 rounded-lg transition-all"
+                      title="Pantalla en Vivo 4K — Despacho del Alcalde"
+                    >
+                      <Tv size={14} />
+                      <span className="hidden sm:inline">TV Alcalde</span>
+                    </Link>
+                  )}
+                </div>
               )}
 
               {/* Estadísticas */}
@@ -185,35 +226,49 @@ export default async function AdminDashboard() {
             </div>
           </div>
         ) : (
-          <div className="mb-6 bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center border border-amber-500/30 shrink-0">
-                <Target size={20} />
+          <div className="mb-6 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-slate-900 border border-emerald-500/40 rounded-2xl p-5 text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center border border-emerald-500/30 shrink-0">
+                <Building2 size={24} />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-amber-500/30">
-                    Módulo de Campaña Electoral
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] uppercase font-black tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+                    GAD Municipal Enterprise v2.0
                   </span>
-                  <span className="text-xs text-slate-400 font-medium">Modo Institucional Actual</span>
+                  <span className="text-xs text-emerald-300/90 font-semibold">
+                    Alcaldía {tenant?.candidateName || 'Brandon Aliaga'} • Gestión Institucional Activa
+                  </span>
                 </div>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Puedes activar el <strong>Modo Campaña Política</strong> en Configuración para personalizar el portal ciudadano, o acceder directamente al <strong>War Room</strong> y al <strong>Generador de Códigos QR</strong>.
+                <p className="text-xs text-slate-300 mt-1">
+                  Enrutamiento por Direcciones Departamentales, Ventanilla Única de Trámites, control de eficiencia SLA y Sala de Situación TV en vivo.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link 
-                href="/admin/war-room" 
-                className="px-3.5 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5"
+                href="/admin/direcciones" 
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
               >
-                <Target size={14} /> War Room
+                <Building2 size={14} /> Direcciones
               </Link>
               <Link 
-                href="/admin/settings" 
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs rounded-xl border border-slate-700 transition-all"
+                href="/admin/tramites" 
+                className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
               >
-                Ajustes
+                <ClipboardList size={14} /> Trámites
+              </Link>
+              <Link 
+                href="/admin/eficiencia" 
+                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+              >
+                <Gauge size={14} /> Eficiencia
+              </Link>
+              <Link 
+                href="/admin/despacho-tv" 
+                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+              >
+                <Tv size={14} /> TV Despacho
               </Link>
             </div>
           </div>

@@ -13,9 +13,25 @@ export interface TokenPayload {
 
 export interface SessionUser extends TokenPayload {
   name: string;
+  jobTitle?: string | null;
+  directionId?: string | null;
   tenantSlug?: string;
   tenantName?: string;
 }
+
+export const TENANT_ADMIN_ROLES: Role[] = [
+  'SUPERADMIN',
+  'ALCALDE',
+  'ADMIN',
+  'DIRECTOR_AREA',
+  'FUNCIONARIO',
+  'VENTANILLA',
+  'TESORERO',
+  'BODEGUERO',
+  'JEFE_FLOTA',
+  'AUDITOR',
+  'MODERATOR',
+];
 
 export async function getSession(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
@@ -30,7 +46,7 @@ export async function getSession(): Promise<SessionUser | null> {
     include: { tenant: true },
   });
 
-  if (!user) return null;
+  if (!user || !user.isActive) return null;
 
   // Si el usuario pertenece a un tenant, verificar que el tenant esté activo
   if (user.tenantId && user.tenant && !user.tenant.isActive) {
@@ -41,6 +57,8 @@ export async function getSession(): Promise<SessionUser | null> {
     id: user.id,
     email: user.email,
     name: user.name,
+    jobTitle: user.jobTitle,
+    directionId: user.directionId,
     role: user.role,
     tenantId: user.tenantId,
     tenantSlug: user.tenant?.slug,
@@ -65,8 +83,8 @@ export async function requireAuth(allowedRoles?: Role[]): Promise<SessionUser> {
   return session;
 }
 
-export async function requireTenantAdmin(): Promise<{ session: SessionUser; tenantId: string }> {
-  const session = await requireAuth(['ADMIN', 'MODERATOR', 'SUPERADMIN']);
+export async function requireTenantAdmin(allowedRoles?: Role[]): Promise<{ session: SessionUser; tenantId: string }> {
+  const session = await requireAuth(allowedRoles ?? TENANT_ADMIN_ROLES);
   
   // Si es superadmin, puede venir con una cookie de tenant_override o por defecto el primer tenant activo
   if (session.role === 'SUPERADMIN' && !session.tenantId) {

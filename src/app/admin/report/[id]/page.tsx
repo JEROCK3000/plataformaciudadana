@@ -7,6 +7,7 @@ import SingleReportAI from '@/components/ui/SingleReportAI';
 import ReactMarkdown from 'react-markdown';
 import { requireTenantAdmin } from '@/lib/auth/session';
 import TechnicalResolutionForm from '@/components/admin/TechnicalResolutionForm';
+import ReportRoutingCard from '@/components/admin/gad/ReportRoutingCard';
 import { DEPARTMENT_LABELS } from '@/lib/reports/excel';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,28 @@ export default async function AdminSingleReportPage({ params }: { params: Promis
     notFound();
   }
 
+  const [directions, staff, routingLogs] = await Promise.all([
+    prisma.municipalDirection.findMany({
+      where: { tenantId: report.tenantId, isActive: true },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.user.findMany({
+      where: { tenantId: report.tenantId, isActive: true },
+      select: { id: true, name: true, jobTitle: true, directionId: true },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.reportRoutingLog.findMany({
+      where: { tenantId: report.tenantId, reportId: report.id },
+      include: {
+        fromDirection: { select: { shortName: true } },
+        toDirection: { select: { shortName: true, color: true } },
+        assignedTo: { select: { name: true } },
+        performedBy: { select: { name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
   const categoryLabels: Record<string, string> = {
     INFRASTRUCTURE: 'Infraestructura',
     SECURITY: 'Seguridad',
@@ -93,6 +116,20 @@ export default async function AdminSingleReportPage({ params }: { params: Promis
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         
+        {/* Enrutamiento Institucional a Dirección GAD y Bitácora SLA */}
+        {directions.length > 0 && (
+          <ReportRoutingCard
+            reportId={report.id}
+            currentDirectionId={report.directionId}
+            currentAssignedToId={report.assignedToId}
+            currentStatus={report.status}
+            slaDueAt={report.slaDueAt}
+            directions={directions}
+            staff={staff}
+            logs={routingLogs}
+          />
+        )}
+
         {/* Módulo de Gestión y Cierre Técnico */}
         <TechnicalResolutionForm
           reportId={report.id}
