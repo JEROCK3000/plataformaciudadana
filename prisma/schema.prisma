@@ -62,6 +62,8 @@ model Tenant {
   fuelDispatches    FuelDispatch[]
   fleetMaintenances FleetMaintenance[]
   mobilizationOrders MobilizationOrder[]
+  taxObligations    TaxObligation[]
+  paymentTransactions PaymentTransaction[]
 }
 
 // Usuarios Administradores y Funcionarios de la Plataforma
@@ -91,6 +93,7 @@ model User {
   authorizedFuelDispatches  FuelDispatch[]       @relation("FuelDispatchActor")
   fleetMaintenances         FleetMaintenance[]   @relation("FleetMaintenanceActor")
   mobilizationOrders        MobilizationOrder[]  @relation("MobilizationOrderActor")
+  processedPayments         PaymentTransaction[] @relation("PaymentProcessor")
 
   @@index([tenantId])
   @@index([directionId])
@@ -944,4 +947,100 @@ model MobilizationOrder {
 
   @@index([tenantId, departureAt])
   @@index([vehicleId])
+}
+
+// ============================================================
+// FASE 3 v2.0 ENTERPRISE: TESORERÍA DIGITAL, PAGOS EN LÍNEA Y VERIFICACIÓN QR
+// ============================================================
+
+enum TaxCategory {
+  PREDIAL_URBANO
+  PREDIAL_RURAL
+  AGUA_USAPA
+  RECONEXION_AGUA
+  TASA_BASURA
+  RTV_MATRICULACION
+  PATENTE_MUNICIPAL
+  CERTIFICADO_NO_ADEUDAR
+  MULTA_MUNICIPAL
+  TRAMITE_ADMINISTRATIVO
+}
+
+enum ObligationStatus {
+  PENDIENTE
+  PAGADO
+  VENCIDO
+  ANULADO
+}
+
+enum PaymentMethod {
+  TARJETA_ONLINE
+  TRANSFERENCIA_BANCARIA
+  PAYPHONE
+  BOTON_BANCARIO
+  VENTANILLA_CAJA
+}
+
+model TaxObligation {
+  id             String           @id @default(uuid())
+  tenantId       String
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  titleCode      String           @unique // Ej: TIT-QUI-2026-0001
+  category       TaxCategory
+  concept        String           // Ej: Planilla Agua Potable USAPA - Noviembre 2026
+  taxpayerName   String
+  taxpayerCedula String           // Cédula o RUC
+  referenceKey   String?          // Clave catastral, cuenta USAPA o Placa vehicular
+  parish         String           @default("Baeza")
+  periodYear     Int              @default(2026)
+  periodMonth    Int?
+
+  baseAmount     Float
+  interestAmount Float            @default(0)
+  discountAmount Float            @default(0)
+  totalAmount    Float
+
+  dueDate        DateTime
+  status         ObligationStatus @default(PENDIENTE)
+  paidAt         DateTime?
+
+  payment        PaymentTransaction?
+
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([tenantId, taxpayerCedula])
+  @@index([tenantId, referenceKey])
+  @@index([tenantId, status])
+  @@index([tenantId, category])
+}
+
+model PaymentTransaction {
+  id               String        @id @default(uuid())
+  tenantId         String
+  tenant           Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  receiptCode      String        @unique // Ej: REC-QUI-2026-0001
+  verificationCode String        @unique // Ej: VER-QUI-8F2A91C4 (para QR público)
+
+  obligationId     String        @unique
+  obligation       TaxObligation @relation(fields: [obligationId], references: [id], onDelete: Cascade)
+
+  amountPaid       Float
+  method           PaymentMethod
+  gatewayProvider  String        @default("PASARELA_GAD_ONLINE")
+  gatewayTxId      String?
+  payerName        String
+  payerCedula      String
+  payerEmail       String?
+  status           String        @default("APROBADO") // APROBADO | REVERSADO
+
+  processedById    String?
+  processedBy      User?         @relation("PaymentProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+
+  paidAt           DateTime      @default(now())
+
+  @@index([tenantId, paidAt])
+  @@index([tenantId, payerCedula])
 }

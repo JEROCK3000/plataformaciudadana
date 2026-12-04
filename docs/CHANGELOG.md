@@ -33,6 +33,18 @@ Evolución hacia **Ecosistema GovTech Enterprise** para el **GAD Municipal del C
 - **Documentación:**
   - Creación de [fase2-erp-bodegas-flota-combustible.md](./fase2-erp-bodegas-flota-combustible.md).
 
+### Fase 3: Tesorería Digital, Pagos en Línea en Tiempo Real y Verificación QR
+- **Modelo de Datos (MySQL/MariaDB + Prisma):**
+  - Entidades `TaxObligation` y `PaymentTransaction` con enums `TaxCategory`, `ObligationStatus` y `PaymentMethod`.
+- **Módulos Nuevos:**
+  - `/[slug]/pagos` — Portal público de consulta (Cédula/RUC, Placa RTV, Clave Catastral, Cuenta USAPA) y pago en línea en tiempo real.
+  - `/verificar/[codigo]` — Verificador público de autenticidad por código QR.
+  - `/admin/tesoreria` — Panel administrativo de emisión de títulos, cobro en ventanilla y métricas de recaudación.
+  - `GET /api/payments/receipt-pdf/[code]` — Comprobante PDF oficial con QR incrustado.
+  - `GET /api/reports/export/tesoreria-excel` — Cierre de caja oficial en Excel `.xlsx`.
+- **Documentación:**
+  - Creación de [fase3-tesoreria-pagos-linea.md](./fase3-tesoreria-pagos-linea.md).
+
 ---
 
 ## [v1.0.0-campana] — Congelada (Octubre 2026 • Tag Git `v1.0.0-campana` / Rama `release/v1-campana`)

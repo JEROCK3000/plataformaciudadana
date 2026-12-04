@@ -1,6 +1,6 @@
 import React from 'react';
 import { prisma } from '@/lib/db/prisma';
-import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, Calculator, Calendar, ClipboardList, Tv, Gauge, Wrench, Package, Truck } from 'lucide-react';
+import { Shield, Settings, Users, LogOut, Globe, BarChart3, Building2, FolderDown, Target, Vote, Calculator, Calendar, ClipboardList, Tv, Gauge, Wrench, Package, Truck, Landmark } from 'lucide-react';
 import Link from 'next/link';
 import { logoutAction } from '@/lib/actions/auth';
 import { requireTenantAdmin } from '@/lib/auth/session';
@@ -285,6 +285,14 @@ export default async function AdminDashboard() {
                     <Truck size={14} /> Flota y Combustible
                   </Link>
                 </>
+              )}
+              {tenant?.enablePayments && (
+                <Link 
+                  href="/admin/tesoreria" 
+                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                >
+                  <Landmark size={14} /> Tesorería / Pagos
+                </Link>
               )}
               <Link 
                 href="/admin/despacho-tv" 
