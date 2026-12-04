@@ -226,80 +226,94 @@ export default async function AdminDashboard() {
             </div>
           </div>
         ) : (
-          <div className="mb-6 bg-gradient-to-r from-emerald-950/90 via-slate-900 to-slate-900 border border-emerald-500/40 rounded-2xl p-5 text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center border border-emerald-500/30 shrink-0">
-                <Building2 size={24} />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase font-black tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950">
-                    GAD Municipal Enterprise v2.0
-                  </span>
-                  <span className="text-xs text-emerald-300/90 font-semibold">
-                    Alcaldía {tenant?.candidateName || 'Brandon Aliaga'} • Gestión Institucional Activa
-                  </span>
+          <div className="mb-6 bg-gradient-to-br from-emerald-950/95 via-slate-900 to-slate-950 border border-emerald-500/35 rounded-2xl p-5 text-white shadow-xl space-y-4">
+            {/* Nivel 1: Identidad Institucional + Acceso Destacado TV Despacho */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div className="p-3 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0">
+                  <Building2 size={24} />
                 </div>
-                <p className="text-xs text-slate-300 mt-1">
-                  Enrutamiento por Direcciones Departamentales, Ventanilla Única de Trámites, control de eficiencia SLA y Sala de Situación TV en vivo.
-                </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center whitespace-nowrap text-[10px] uppercase font-black tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+                      GAD Municipal Enterprise v2.0
+                    </span>
+                    <span className="text-xs text-emerald-300 font-semibold">
+                      Alcaldía {tenant?.candidateName || 'Brandon Aliaga'} • Gestión Institucional Activa
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Enrutamiento por Direcciones Departamentales, Ventanilla Única de Trámites, control de eficiencia SLA, G-ERP Operativo y Tesorería Digital.
+                  </p>
+                </div>
               </div>
+
+              <Link 
+                href="/admin/despacho-tv" 
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-red-600/20 whitespace-nowrap shrink-0 self-start sm:self-center"
+              >
+                <Tv size={15} />
+                <span>TV Despacho en Vivo</span>
+              </Link>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+
+            {/* Nivel 2: Grid Uniforme de Módulos Enterprise */}
+            <div className="pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2">
               <Link 
                 href="/admin/direcciones" 
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-emerald-600/25 border border-slate-700/80 hover:border-emerald-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
               >
-                <Building2 size={14} /> Direcciones
+                <Building2 size={14} className="text-emerald-400 shrink-0" />
+                <span>Direcciones</span>
               </Link>
               <Link 
                 href="/admin/tramites" 
-                className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-sky-600/25 border border-slate-700/80 hover:border-sky-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
               >
-                <ClipboardList size={14} /> Trámites
+                <ClipboardList size={14} className="text-sky-400 shrink-0" />
+                <span>Trámites</span>
               </Link>
               <Link 
                 href="/admin/eficiencia" 
-                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-amber-500/25 border border-slate-700/80 hover:border-amber-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
               >
-                <Gauge size={14} /> Eficiencia
+                <Gauge size={14} className="text-amber-400 shrink-0" />
+                <span>Eficiencia</span>
               </Link>
               {tenant?.enableErp && (
                 <>
                   <Link 
                     href="/admin/ordenes-trabajo" 
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-indigo-600/25 border border-slate-700/80 hover:border-indigo-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
                   >
-                    <Wrench size={14} /> Órdenes OT
+                    <Wrench size={14} className="text-indigo-400 shrink-0" />
+                    <span>Órdenes OT</span>
                   </Link>
                   <Link 
                     href="/admin/bodega" 
-                    className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-teal-600/25 border border-slate-700/80 hover:border-teal-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
                   >
-                    <Package size={14} /> Bodegas
+                    <Package size={14} className="text-teal-400 shrink-0" />
+                    <span>Bodegas</span>
                   </Link>
                   <Link 
                     href="/admin/flota" 
-                    className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-orange-600/25 border border-slate-700/80 hover:border-orange-500/50 text-slate-100 font-semibold text-xs rounded-xl transition-all whitespace-nowrap"
                   >
-                    <Truck size={14} /> Flota y Combustible
+                    <Truck size={14} className="text-orange-400 shrink-0" />
+                    <span>Flota / Comb.</span>
                   </Link>
                 </>
               )}
               {tenant?.enablePayments && (
                 <Link 
                   href="/admin/tesoreria" 
-                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 font-bold text-xs rounded-xl transition-all whitespace-nowrap"
                 >
-                  <Landmark size={14} /> Tesorería / Pagos
+                  <Landmark size={14} className="text-emerald-400 shrink-0" />
+                  <span>Tesorería</span>
                 </Link>
               )}
-              <Link 
-                href="/admin/despacho-tv" 
-                className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
-              >
-                <Tv size={14} /> TV Despacho
-              </Link>
             </div>
           </div>
         )}
